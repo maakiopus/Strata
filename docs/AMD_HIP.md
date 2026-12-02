@@ -581,6 +581,17 @@ move about 0.3 GB of experts to RAM for it. With 10.0 GB of VRAM experts, 64K co
 answers at 72.7 tok/s for code (46.7 without, 78% of drafts accepted), 74.3 for JSON (48.0, 83%) and 57.4 for chat (51.5, 60%), and 38-42
 tok/s after a 64K prompt (33.7). The whole card peaked at 15.49 GiB, the desktop's 477 MiB included.
 
+**Measured on gfx1031 (RX 6700 XT 12 GB, 2026-12-02, community run).** A source build of engine 0.1.71 with this
+PR, on ROCm 7.17 and the system rocBLAS 5.8, answered 4.0K and 16.4K-token needle prompts correctly at
+**355 / 328 tok/s prefill** and **38.0 / 31.2 tok/s decode** (0.1.67: 98.9 / 86.2 and 34.4 / 29.8). The same
+binary with both route switches off read the same prompts at 116 / 107 tok/s, so the route itself is **3.06x**
+prefill. `--chunk 1024` with `STRATA_INK_KEEP_CHUNK=1` reached **475 / 439 tok/s** prefill at 4.0K / 16.4K
+(**4.09x** over generic) and decode was level at 16K but 38.0 -> 34.3 at 4K; without the switch the 1.6 GiB left
+after load caps the chunk back to 512. At 30.5K the same route still read the prompt at **311 tok/s** and answered
+the needle, but decode fell to **13.8 tok/s** (the cause was not isolated; 12 GB of VRAM is the constraint).
+`STRATA_INK_PIN_CORE=1` did not help at 8.5 GiB of VRAM experts on this card. The full table and build command are
+in [bench-results/2026-12-02-gfx1031-inkling-rdna2](bench-results/2026-12-02-gfx1031-inkling-rdna2/README.md).
+
 | Switch | Effect |
 | --- | --- |
 | `STRATA_INK_ROCBLAS=0` | Keeps the generic kernels for prompt chunks (the way back) |
